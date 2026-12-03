@@ -6,6 +6,7 @@ const childrenRouter = require('./routes/children');
 const errorHandler = require('./middleware/errorHandler');
 const tasksRouter = require('./routes/tasks');
 const eventsRouter = require('./routes/events');
+const summariesRouter = require('./routes/summaries');
 
 const app = express();
 
@@ -16,6 +17,7 @@ app.use('/api/auth', authRouter);
 app.use('/api/children', childrenRouter);
 app.use('/api', tasksRouter);
 app.use('/api', eventsRouter);
+app.use('/api', summariesRouter);
 
 app.use(errorHandler);
 
