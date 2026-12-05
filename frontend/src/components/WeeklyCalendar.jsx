@@ -1,23 +1,10 @@
 import { useState } from 'react'
 import { useEvents } from '../hooks/useEvents'
+import { getMonday, shiftWeek } from '../utils/week'
 import AddEventModal from './AddEventModal'
 import './events.css'
 
 const DAY_NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
-
-function getMonday(d) {
-  const date = new Date(d)
-  const day = date.getDay()
-  const diff = date.getDate() - day + (day === 0 ? -6 : 1)
-  const monday = new Date(date.setDate(diff))
-  return monday.toISOString().slice(0, 10)
-}
-
-function shiftWeek(mondayStr, days) {
-  const d = new Date(`${mondayStr}T00:00:00Z`)
-  d.setUTCDate(d.getUTCDate() + days)
-  return d.toISOString().slice(0, 10)
-}
 
 function getWeekDays(mondayStr) {
   return Array.from({ length: 7 }, (_, i) => {
@@ -31,11 +18,22 @@ function getWeekDays(mondayStr) {
   })
 }
 
-export default function WeeklyCalendar({ childId, canAddEvent = true }) {
-  const [currentMonday, setCurrentMonday] = useState(() => getMonday(new Date()))
+export default function WeeklyCalendar({ childId, canAddEvent = true, week, onWeekChange }) {
+  const [internalMonday, setInternalMonday] = useState(() => getMonday(new Date()))
   const [refreshKey, setRefreshKey] = useState(0)
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [selectedDateForModal, setSelectedDateForModal] = useState('')
+
+  const currentMonday = week ?? internalMonday
+
+  function setCurrentMonday(updater) {
+    const next = typeof updater === 'function' ? updater(currentMonday) : updater
+    if (onWeekChange) {
+      onWeekChange(next)
+    } else {
+      setInternalMonday(next)
+    }
+  }
 
   const { events, loading, error } = useEvents(childId, currentMonday, refreshKey)
 
@@ -47,7 +45,7 @@ export default function WeeklyCalendar({ childId, canAddEvent = true }) {
   }
 
   return (
-    <div className="weekly-calendar-card">
+    <div id="weekly-schedule" className="weekly-calendar-card">
       <div className="calendar-header">
         <div className="week-navigation">
           <h3>Schedule</h3>
@@ -108,7 +106,7 @@ export default function WeeklyCalendar({ childId, canAddEvent = true }) {
                   <span className="no-events">-</span>
                 ) : (
                   dayEvents.map((evt) => (
-                    <div key={evt.id} className="event-card">
+                    <div key={evt.id} id={`event-${evt.id}`} className="event-card">
                       <span className="event-title">{evt.title}</span>
                       {evt.startTime && (
                         <span className="event-time">
