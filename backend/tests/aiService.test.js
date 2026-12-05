@@ -77,6 +77,31 @@ describe('aiService (S3P-52)', () => {
 
       expect(global.fetch).not.toHaveBeenCalled();
     });
+
+    test('handles omitted optional childName and counts gracefully without undefined or NaN', async () => {
+      process.env.AI_MODE = 'mock';
+
+      const parentOut = await aiService.generateText({
+        systemPrompt: 'sys',
+        userPrompt: 'usr',
+        role: 'parent',
+        week: '2026-10-26',
+      });
+      const specialistOut = await aiService.generateText({
+        systemPrompt: 'sys',
+        userPrompt: 'usr',
+        role: 'specialist',
+        week: '2026-10-26',
+      });
+
+      for (const out of [parentOut, specialistOut]) {
+        expect(out).toContain('your child');
+        expect(out).toContain('0');
+        expect(out).not.toContain('undefined');
+        expect(out).not.toContain('NaN');
+      }
+      expect(global.fetch).not.toHaveBeenCalled();
+    });
   });
 
   describe('live mode generateText', () => {
@@ -96,11 +121,16 @@ describe('aiService (S3P-52)', () => {
       ).rejects.toThrow('AI_API_URL and AI_API_KEY are required');
     });
 
-    test('throws on non-2xx HTTP status', async () => {
+    test('throws on non-2xx HTTP status (500 and 503)', async () => {
       process.env.AI_API_URL = 'https://ai.example.test/v1/generate';
       process.env.AI_API_KEY = 'secret-key';
-      global.fetch.mockResolvedValue({ ok: false, status: 503 });
 
+      global.fetch.mockResolvedValueOnce({ ok: false, status: 500 });
+      await expect(
+        aiService.generateText({ systemPrompt: 's', userPrompt: 'u' })
+      ).rejects.toThrow('AI provider returned status 500');
+
+      global.fetch.mockResolvedValueOnce({ ok: false, status: 503 });
       await expect(
         aiService.generateText({ systemPrompt: 's', userPrompt: 'u' })
       ).rejects.toThrow('AI provider returned status 503');
@@ -121,17 +151,20 @@ describe('aiService (S3P-52)', () => {
       ).rejects.toThrow('AI provider returned malformed JSON');
     });
 
-    test('throws on empty response body', async () => {
+    test('throws on empty or missing response text', async () => {
       process.env.AI_API_URL = 'https://ai.example.test/v1/generate';
       process.env.AI_API_KEY = 'secret-key';
-      global.fetch.mockResolvedValue({
-        ok: true,
-        json: async () => ({ text: '   ' }),
-      });
 
-      await expect(
-        aiService.generateText({ systemPrompt: 's', userPrompt: 'u' })
-      ).rejects.toThrow('AI provider returned an empty response');
+      for (const payload of [{ text: '   ' }, { text: '' }, {}]) {
+        global.fetch.mockResolvedValueOnce({
+          ok: true,
+          json: async () => payload,
+        });
+
+        await expect(
+          aiService.generateText({ systemPrompt: 's', userPrompt: 'u' })
+        ).rejects.toThrow('AI provider returned an empty response');
+      }
     });
 
     test('throws on network failure and AbortError timeout', async () => {
@@ -198,6 +231,29 @@ describe('aiService (S3P-52)', () => {
 
       const out2 = await aiService.generateText({ systemPrompt: 'sys', userPrompt: 'usr' });
       expect(out2).toBe('Choice content summary.');
+    });
+
+    test('parses trimmed text from data.summary and data.content and omits model when AI_MODEL is unset', async () => {
+      process.env.AI_API_URL = 'https://ai.example.test/v1/generate';
+      process.env.AI_API_KEY = 'secret-key';
+
+      global.fetch.mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ summary: '  Summary field output.  ' }),
+      });
+      const outSummary = await aiService.generateText({ systemPrompt: 'sys', userPrompt: 'usr' });
+      expect(outSummary).toBe('Summary field output.');
+      expect(JSON.parse(global.fetch.mock.calls[0][1].body)).toEqual({
+        systemPrompt: 'sys',
+        userPrompt: 'usr',
+      });
+
+      global.fetch.mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ content: '  Content field output.  ' }),
+      });
+      const outContent = await aiService.generateText({ systemPrompt: 'sys', userPrompt: 'usr' });
+      expect(outContent).toBe('Content field output.');
     });
   });
 });
