@@ -7,7 +7,7 @@ export default function TaskStatusList({ tasks, currentUserId, loading, error })
   const shown = onlyMine ? tasks.filter((task) => task.assignedBy.id === currentUserId) : tasks
 
   return (
-    <div className="task-list">
+    <div id="task-status-list" className="task-list">
       <h3>Tasks</h3>
 
       <label className="inline-label">
@@ -36,7 +36,7 @@ export default function TaskStatusList({ tasks, currentUserId, loading, error })
           </thead>
           <tbody>
             {shown.map((task) => (
-              <tr key={task.id} data-testid="task-row">
+              <tr key={task.id} id={`task-${task.id}`} data-testid="task-row">
                 <td>
                   {task.title}
                   {task.description && <div className="task-description">{task.description}</div>}

@@ -353,3 +353,8 @@
   background: var(--bg);
 }
 
+.event-card:target {
+  outline: 2px solid var(--accent-border);
+  outline-offset: 1px;
+}
+

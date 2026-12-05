@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { useAuth } from '../auth/authContext'
 import { useChildren } from '../hooks/useChildren'
 import { useTasks } from '../hooks/useTasks'
+import { getMonday } from '../utils/week'
+import AiSummaryCard from './AiSummaryCard'
 import AssignTaskForm from './AssignTaskForm'
 import TaskStatusList from './TaskStatusList'
 import WeeklyCalendar from './WeeklyCalendar'
@@ -14,6 +16,7 @@ export default function ChildTasksPanel() {
   const { children, loading, error } = useChildren()
   const [selectedId, setSelectedId] = useState(null)
   const [refreshKey, setRefreshKey] = useState(0)
+  const [selectedWeek, setSelectedWeek] = useState(() => getMonday(new Date()))
 
   // Until a child is chosen, the first one is used.
   const childId = selectedId ?? (children.length > 0 ? children[0].id : null)
@@ -51,7 +54,12 @@ export default function ChildTasksPanel() {
       )}
 
       <AssignTaskForm childId={childId} onCreated={() => setRefreshKey((key) => key + 1)} />
-      <WeeklyCalendar childId={childId} />
+      <WeeklyCalendar
+        childId={childId}
+        week={selectedWeek}
+        onWeekChange={setSelectedWeek}
+      />
+      <AiSummaryCard childId={childId} week={selectedWeek} />
       <TaskStatusList
         tasks={tasks}
         currentUserId={user.id}
