@@ -90,6 +90,37 @@ describe('summaryService.buildPrompt (FR-M8-02, FR-M8-05)', () => {
       expect(p.userPrompt).toContain('Focused well.');
     }
   });
+
+  test('renders empty placeholders when events, tasks, and entries are empty (FR-M8-01)', () => {
+    const { userPrompt } = summaryService.buildPrompt({
+      role: 'parent',
+      childName: 'Deniz Demir',
+      weekStart: '2027-01-04',
+      weekEnd: '2027-01-10',
+      events: [],
+      tasks: [],
+      entries: [],
+    });
+
+    expect(userPrompt).toContain('No scheduled events recorded.');
+    expect(userPrompt).toContain('No tasks recorded.');
+    expect(userPrompt).toContain('No observation entries recorded.');
+  });
+
+  test('formats all-day event (start_time: null) without leaking "null" into userPrompt', () => {
+    const { userPrompt } = summaryService.buildPrompt({
+      role: 'specialist',
+      childName: 'Deniz Demir',
+      weekStart: '2026-10-26',
+      weekEnd: '2026-11-01',
+      events: [{ id: 1, title: 'School holiday', event_date: '2026-10-28', start_time: null }],
+      tasks: [],
+      entries: [],
+    });
+
+    expect(userPrompt).toContain('[2026-10-28] School holiday');
+    expect(userPrompt).not.toContain('null');
+  });
 });
 
 describe('POST /api/children/:childId/summaries (FR-M8-01..07)', () => {
@@ -164,13 +195,126 @@ describe('POST /api/children/:childId/summaries (FR-M8-01..07)', () => {
     expect(callArg.systemPrompt).toContain(summaryService.MANDATORY_GUARDRAIL);
   });
 
-  test('returns 502 Bad Gateway when the AI call fails without crashing', async () => {
-    jest.spyOn(aiService, 'generateText').mockRejectedValue(new Error('Upstream timeout'));
+  test('makes zero external fetch calls under AI_MODE=mock and AI_MOCK_MODE=true (FR-M8-06)', async () => {
+    const originalAiMode = process.env.AI_MODE;
+    const originalAiMockMode = process.env.AI_MOCK_MODE;
+    const fetchSpy = jest.spyOn(global, 'fetch');
+
+    try {
+      process.env.AI_MODE = 'mock';
+      delete process.env.AI_MOCK_MODE;
+      const res1 = await generateSummary('parent1', 'deniz', { week: '2026-10-26' });
+      expect(res1.status).toBe(201);
+      expect(fetchSpy).toHaveBeenCalledTimes(0);
+
+      delete process.env.AI_MODE;
+      process.env.AI_MOCK_MODE = 'true';
+      const res2 = await generateSummary('parent1', 'deniz', { week: '2026-10-26' });
+      expect(res2.status).toBe(201);
+      expect(fetchSpy).toHaveBeenCalledTimes(0);
+    } finally {
+      if (originalAiMode === undefined) delete process.env.AI_MODE;
+      else process.env.AI_MODE = originalAiMode;
+
+      if (originalAiMockMode === undefined) delete process.env.AI_MOCK_MODE;
+      else process.env.AI_MOCK_MODE = originalAiMockMode;
+    }
+  });
+
+  test('handles a valid week with zero events, tasks, or entries (FR-M8-01)', async () => {
+    const res = await generateSummary('parent1', 'deniz', { week: '2027-01-04' });
+
+    expect(res.status).toBe(201);
+    expect(res.body.aiGenerated).toBe(true);
+    expect(res.body.sourceRecords).toEqual([]);
+    expect(typeof res.body.text).toBe('string');
+    expect(res.body.text.length).toBeGreaterThan(0);
+  });
+
+  test('isolates records to the requested child and 7-day week window (FR-M8-04)', async () => {
+    const spy = jest.spyOn(aiService, 'generateText');
+
+    const res = await generateSummary('parent1', 'deniz', { week: '2026-10-26' });
+    expect(res.status).toBe(201);
+
+    for (const rec of res.body.sourceRecords) {
+      expect(rec.date >= '2026-10-26' && rec.date <= '2026-11-01').toBe(true);
+    }
+
+    const outOfRangeDates = [
+      '2026-10-21',
+      '2026-10-23',
+      '2026-11-02',
+      '2026-11-03',
+      '2026-11-04',
+      '2026-11-05',
+    ];
+    const elaMarkers = [
+      'Piano lesson',
+      'Art class',
+      'Practice a short song',
+      'Tell a story about your day',
+      'Finished the art project',
+      'Routine check-up visit',
+    ];
+
+    const { userPrompt } = spy.mock.calls[0][0];
+    const serializedRecords = JSON.stringify(res.body.sourceRecords);
+
+    for (const d of outOfRangeDates) {
+      expect(serializedRecords).not.toContain(d);
+      expect(userPrompt).not.toContain(d);
+    }
+    for (const marker of elaMarkers) {
+      expect(serializedRecords).not.toContain(marker);
+      expect(userPrompt).not.toContain(marker);
+    }
+  });
+
+  test('returns well-formed sourceRecords link metadata for events, tasks, and entries (FR-M8-03)', async () => {
+    const res = await generateSummary('parent1', 'deniz', { week: '2026-10-26' });
+    expect(res.status).toBe(201);
+    expect(res.body.sourceRecords.length).toBeGreaterThan(0);
+
+    for (const rec of res.body.sourceRecords) {
+      expect(['event', 'task', 'entry']).toContain(rec.type);
+      expect(Number.isInteger(rec.id) && rec.id > 0).toBe(true);
+      expect(rec.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+
+      if (rec.type === 'event') {
+        expect(typeof rec.title).toBe('string');
+        expect(rec.title.length).toBeGreaterThan(0);
+      } else if (rec.type === 'task') {
+        expect(typeof rec.title).toBe('string');
+        expect(rec.title.length).toBeGreaterThan(0);
+        expect(['open', 'done']).toContain(rec.status);
+      }
+    }
+  });
+
+  test('returns 502 without saving a corrupted row and keeps the app working on AI failure (FR-M8-07)', async () => {
+    const beforeCount = db.prepare('SELECT COUNT(*) AS n FROM ai_summaries').get().n;
+    jest.spyOn(aiService, 'generateText').mockRejectedValueOnce(new Error('Upstream timeout'));
 
     const res = await generateSummary('parent1', 'deniz', { week: '2026-10-26' });
 
     expect(res.status).toBe(502);
     expect(res.body.error).toBeDefined();
+
+    const afterCount = db.prepare('SELECT COUNT(*) AS n FROM ai_summaries').get().n;
+    expect(afterCount).toBe(beforeCount);
+
+    const eventsRes = await call(
+      'get',
+      `/api/children/${children.deniz}/events?week=2026-10-26`,
+      'parent1'
+    );
+    expect(eventsRes.status).toBe(200);
+    expect(Array.isArray(eventsRes.body.events)).toBe(true);
+
+    const followUpRes = await generateSummary('parent1', 'deniz', { week: '2026-10-26' });
+    expect(followUpRes.status).toBe(201);
+    expect(followUpRes.body.aiGenerated).toBe(true);
   });
 });
 
@@ -182,14 +326,28 @@ describe('POST /api/summaries/:summaryId/feedback', () => {
     parentSummaryId = res.body.id;
   });
 
+  test('returns 401 when unauthenticated', async () => {
+    const res = await sendFeedback(null, parentSummaryId, { feedback: 'helpful' });
+    expect(res.status).toBe(401);
+  });
+
+  test('returns 400 when summaryId is invalid', async () => {
+    for (const badId of ['abc', 0, -5]) {
+      const res = await sendFeedback('parent1', badId, { feedback: 'helpful' });
+      expect(res.status).toBe(400);
+    }
+  });
+
   test('returns 404 when summary does not exist', async () => {
     const res = await sendFeedback('parent1', 999999, { feedback: 'helpful' });
     expect(res.status).toBe(404);
   });
 
-  test('returns 403 when a different user submits feedback', async () => {
-    const res = await sendFeedback('teacher', parentSummaryId, { feedback: 'helpful' });
-    expect(res.status).toBe(403);
+  test('returns 403 when a different user, child, unlinked specialist, or other parent submits feedback', async () => {
+    for (const who of ['teacher', 'child1', 'unlinked', 'parent2']) {
+      const res = await sendFeedback(who, parentSummaryId, { feedback: 'helpful' });
+      expect(res.status).toBe(403);
+    }
   });
 
   test('returns 400 with field: "feedback" when feedback value is invalid', async () => {
