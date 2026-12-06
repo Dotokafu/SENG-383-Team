@@ -11,6 +11,7 @@ for (const suffix of ['', '-wal', '-shm', '-journal']) {
 process.env.DB_PATH = dbPath;
 process.env.JWT_SECRET = process.env.JWT_SECRET || 'e2e-test-secret';
 process.env.PORT = process.env.PORT || '3001';
+process.env.AI_MODE = process.env.AI_MODE || 'mock';
 
 const db = require('../../backend/src/db');
 const { seed } = require('../../backend/src/seed');
