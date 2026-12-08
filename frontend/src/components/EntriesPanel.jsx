@@ -32,7 +32,7 @@ export default function EntriesPanel() {
       <h3>Specialist entries</h3>
       {children.length > 1 && (
         <div className="child-select">
-          <label htmlFor="entries-child-select">Child</label>
+          <label htmlFor="entries-child-select">Show entries for</label>
           <select
             id="entries-child-select"
             value={childId}
