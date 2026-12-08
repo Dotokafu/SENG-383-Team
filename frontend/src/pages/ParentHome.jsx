@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/authContext'
 import ChildTasksPanel from '../components/ChildTasksPanel'
+import EntriesPanel from '../components/EntriesPanel'
 
 export default function ParentHome() {
   const { user } = useAuth()
@@ -13,6 +14,7 @@ export default function ParentHome() {
         <Link to="/parent/specialists">Manage linked specialists</Link>
       </p>
       <ChildTasksPanel />
+      <EntriesPanel />
     </section>
   )
 }

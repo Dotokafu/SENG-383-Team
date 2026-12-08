@@ -1,0 +1,43 @@
+.entries-panel {
+  margin-top: 24px;
+}
+.entry-form {
+  display: grid;
+  gap: 8px;
+  max-width: 480px;
+  margin-bottom: 16px;
+}
+.entry-form textarea {
+  width: 100%;
+}
+.entry-actions {
+  display: flex;
+  gap: 8px;
+}
+.entry-list {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+.entry-item {
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  padding: 12px;
+}
+.entry-meta {
+  font-size: 0.9em;
+  margin-bottom: 4px;
+}
+.entry-content {
+  margin: 4px 0 8px;
+  white-space: pre-wrap;
+}
+.entry-edited {
+  margin-left: 8px;
+  padding: 1px 6px;
+  border-radius: 10px;
+  background: #fff3cd;
+  color: #664d03;
+  font-size: 0.85em;
+}
