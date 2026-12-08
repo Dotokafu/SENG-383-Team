@@ -53,6 +53,19 @@ const CHILD_ENDPOINTS = [
     method: 'delete',
     path: (c) => `/api/children/${c}/specialists/${ids.teacher}`,
   },
+    { name: 'GET entries', method: 'get', path: (c) => `/api/children/${c}/entries` },
+  {
+    name: 'POST entries',
+    method: 'post',
+    path: (c) => `/api/children/${c}/entries`,
+    body: { entryDate: '2026-12-08', content: 'Joined the group activity.' },
+  },
+  {
+    name: 'PUT entry',
+    method: 'put',
+    path: (c) => `/api/children/${c}/entries/${ids.entry}`,
+    body: { content: 'Changed text' },
+  },
 ];
 
 function send(endpoint, childId, who) {
@@ -75,6 +88,7 @@ beforeAll(() => {
   children.deniz = db.prepare('SELECT id FROM children WHERE name = ?').get('Deniz Demir').id;
   ids.teacher = users.teacher.id;
   ids.task = db.prepare('SELECT id FROM tasks WHERE child_id = ? LIMIT 1').get(children.deniz).id;
+  ids.entry = db.prepare('SELECT id FROM entries WHERE child_id = ? LIMIT 1').get(children.deniz).id;
 });
 
 // Every test starts from the same demo data (the ids stay the same after a reseed).

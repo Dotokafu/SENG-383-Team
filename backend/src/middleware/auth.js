@@ -19,7 +19,6 @@ function requireAuth(req, res, next) {
   }
 }
 
-// Usage: router.get('/x', requireAuth, requireRole('parent'), handler)
 function requireRole(...roles) {
   return (req, res, next) => {
     if (!req.user) {
