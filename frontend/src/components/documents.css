@@ -1,0 +1,23 @@
+.documents-panel {
+  margin-top: 24px;
+}
+.document-upload {
+  display: grid;
+  gap: 8px;
+  max-width: 480px;
+  margin-bottom: 16px;
+}
+.document-table {
+  border-collapse: collapse;
+  width: 100%;
+}
+.document-table th,
+.document-table td {
+  border: 1px solid #ccc;
+  padding: 6px 10px;
+  text-align: left;
+}
+.document-size {
+  color: #555;
+  font-size: 0.85em;
+}

@@ -1,5 +1,6 @@
 import { useAuth } from '../auth/authContext'
 import ChildTasksPanel from '../components/ChildTasksPanel'
+import DocumentsPanel from '../components/DocumentsPanel'
 import EntriesPanel from '../components/EntriesPanel'
 
 export default function SpecialistHome() {
@@ -11,6 +12,7 @@ export default function SpecialistHome() {
       <p>Welcome, {user.name}.</p>
       <ChildTasksPanel />
       <EntriesPanel />
+      <DocumentsPanel />
     </section>
   )
 }
