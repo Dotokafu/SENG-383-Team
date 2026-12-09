@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/authContext'
 import ChildTasksPanel from '../components/ChildTasksPanel'
+import DocumentsPanel from '../components/DocumentsPanel'
 import EntriesPanel from '../components/EntriesPanel'
 
 export default function ParentHome() {
@@ -15,6 +16,7 @@ export default function ParentHome() {
       </p>
       <ChildTasksPanel />
       <EntriesPanel />
+      <DocumentsPanel />
     </section>
   )
 }
