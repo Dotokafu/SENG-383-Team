@@ -8,6 +8,7 @@ const tasksRouter = require('./routes/tasks');
 const entriesRouter = require('./routes/entries');
 const eventsRouter = require('./routes/events');
 const summariesRouter = require('./routes/summaries');
+const statsRouter = require('./routes/stats');
 const documentsRouter = require('./routes/documents');
 
 const app = express();
@@ -21,6 +22,7 @@ app.use('/api', tasksRouter);
 app.use('/api', entriesRouter);
 app.use('/api', eventsRouter);
 app.use('/api', summariesRouter);
+app.use('/api', statsRouter);
 app.use('/api', documentsRouter);
 app.use(errorHandler);
 
