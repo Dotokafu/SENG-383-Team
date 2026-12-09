@@ -41,6 +41,11 @@ jobs:
             echo "Backend package.json henüz eklenmemiş, bu adım atlanıyor."
           fi
 
+      - name: Backend test coverage (branches must be at least 40%)
+        run: |
+          cd backend
+          npm run test:coverage
+
   e2e:
     name: E2E (Playwright)
     runs-on: ubuntu-latest
