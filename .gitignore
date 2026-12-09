@@ -3,3 +3,5 @@ node_modules/
 *.db
 dist/
 coverage/
+# Uploaded documents (S3P-44)
+backend/uploads/
