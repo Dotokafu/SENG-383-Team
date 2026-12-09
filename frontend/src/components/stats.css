@@ -1,0 +1,39 @@
+.stats-card {
+  margin: 16px 0;
+  padding: 12px;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  text-align: left;
+}
+.stats-header {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.stats-header h3 {
+  margin: 0;
+}
+.stats-week {
+  font-size: 0.9em;
+  color: #666;
+}
+.stats-row {
+  margin: 8px 0;
+}
+.stats-row-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.95em;
+  margin-bottom: 2px;
+}
+.stats-bar {
+  height: 10px;
+  border-radius: 5px;
+  background: #e3e3e3;
+  overflow: hidden;
+}
+.stats-bar-fill {
+  height: 100%;
+  background: #2e8b57;
+}

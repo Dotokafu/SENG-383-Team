@@ -6,6 +6,7 @@ import { getMonday } from '../utils/week'
 import AiSummaryCard from './AiSummaryCard'
 import AssignTaskForm from './AssignTaskForm'
 import TaskStatusList from './TaskStatusList'
+import WeeklyStatsCard from './WeeklyStatsCard'
 import WeeklyCalendar from './WeeklyCalendar'
 import './tasks.css'
 
@@ -59,6 +60,7 @@ export default function ChildTasksPanel() {
         week={selectedWeek}
         onWeekChange={setSelectedWeek}
       />
+      <WeeklyStatsCard childId={childId} week={selectedWeek} refreshKey={refreshKey} />
       <AiSummaryCard childId={childId} week={selectedWeek} />
       <TaskStatusList
         tasks={tasks}
