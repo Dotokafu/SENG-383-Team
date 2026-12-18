@@ -1,8 +1,8 @@
 # Software Design Document (SDD)
 
 **Team name:**  StepTrack  
-**Version:** ☒  First version (Week 6) ☐ Final (Week 10)  
-**Last updated:** 2026-10-29
+**Version:** ☐  First version (Week 6) ☒ Final (Week 10)  
+**Last updated:** 2026-12-18
 
 
 
@@ -10,7 +10,7 @@
 
 ## 1. Architecture Overview
 
-StepTrack is a three-tier web application: a React single-page frontend, a Node.js + Express REST API, and a SQLite database. The backend is layered (routes → middleware → services → repositories), so access control and business rules live in one place and are never left to the frontend. The AI provider is reached only through one backend module (aiClient) that has a mock mode for tests and CI.
+StepTrack is a three-tier web application: a React single-page frontend, a Node.js + Express REST API, and a SQLite database. The backend is layered (routes → middleware → services → repositories), so access control and business rules live in one place and are never left to the frontend. The AI provider is reached only through one backend module (aiService) that has a mock mode for tests and CI.
 
 ```mermaid
 flowchart LR
@@ -20,11 +20,11 @@ flowchart LR
         API --> MW["Middleware: auth, role, child access"]
         MW --> SVC["Services: link, event, task, entry, document, stats, summary"]
         SVC --> REPO["Repositories"]
-        SVC --> AI["aiClient (single AI module)"]
+        SVC --> AI["aiService (single AI module)"]
     end
     REPO --> DB[(SQLite)]
     SVC --> FS[("File storage: uploads/")]
-    AI -->|"AI_MODE=live"| LLM["LLM API (Gemini)"]
+    AI -->|"AI_MODE=live"| LLM["LLM API (HTTP provider)"]
     AI -->|"AI_MODE=mock"| MOCK["Mock responses"]
 ```
 
@@ -33,25 +33,25 @@ flowchart LR
 
 | Layer | Technology |
 |---|---|
-| Frontend | React (Vite), React Router, fetch/axios |
+| Frontend | React (Vite), React Router, `fetch` (wrapped in `src/api.js`) |
 | Backend | Node.js + Express, JWT (`jsonwebtoken`), `bcrypt` for password hashing, `multer` for file upload |
 | Database | SQLite (`better-sqlite3`), created and filled by a seed script (synthetic data only) |
-| AI | Gemini API, accessed only through `backend/src/ai/aiClient.js`; `AI_MODE=mock` for tests and CI |
-| Testing | Jest + Supertest (backend unit and API), Vitest (frontend), Playwright (end-to-end) |
+| AI | An external AI provider called over HTTP/JSON (`AI_API_URL`, `AI_API_KEY`), accessed only through `backend/src/services/aiService.js`; `AI_MODE=mock` (or `AI_MOCK_MODE=true`) for tests and CI |
+| Testing | Jest + Supertest (backend unit and API tests, branch coverage checked in CI), Playwright (end-to-end), ESLint (frontend) |
 | CI | GitHub Actions |
 
 ## 2. Module Design
 
 | Module | Main components | Implements requirements |
 |---|---|---|
-| M1 – Login and Roles | **Frontend:** `LoginPage`, `AuthContext`, `ProtectedRoute`, role-based router (parent dashboard, specialist child list, child task list). **Backend:** `authRoutes`, `authService` (bcrypt compare, JWT sign), middleware `verifyToken`, `requireRole`. **DB:** `users`. | FR-M1-01, FR-M1-02, FR-M1-03, FR-M1-04, FR-M1-05, NFR-01 |
-| M2 – Specialist Linking | **Frontend:** `LinkedSpecialistsPage`, `LinkSpecialistForm`, `ConfirmDialog`, `SpecialistChildList`. **Backend:** `childRoutes`, `linkService` (find specialist by email, create/remove link), middleware `requireChildAccess`. **DB:** `children`, `specialist_links`. | FR-M2-01, FR-M2-02, FR-M2-03, FR-M2-04, FR-M2-05, FR-M2-06 |
-| M3 – Weekly Schedule | **Frontend:** `WeeklyCalendar` (Mon–Sun), `EventForm`, `ChildEventList` (read-only). **Backend:** `eventRoutes`, `eventService` (validation, week range query). **DB:** `events`. | FR-M3-01, FR-M3-02, FR-M3-03, FR-M3-04 |
-| M4 – Tasks | **Frontend:** `TaskForm`, `AssignedTaskList` (status for the assigner), `ChildTaskList` with "done" button. **Backend:** `taskRoutes`, `taskService` (the child may only change status; create, edit and delete are role-restricted). **DB:** `tasks`. | FR-M4-01, FR-M4-02, FR-M4-03, FR-M4-04, FR-M4-05, NFR-04 |
-| M5 – Specialist Entries | **Frontend:** `EntryForm`, `EntryList` with "edited" badge. **Backend:** `entryRoutes` (parent and specialist roles only), `entryService` (sets `edited = 1` on update). **DB:** `entries`. | FR-M5-01, FR-M5-02, FR-M5-03, FR-M5-04 |
-| M6 – Documents | **Frontend:** `DocumentUpload`, `DocumentList`. **Backend:** `documentRoutes` (parent and specialist roles only), `uploadMiddleware` (multer: PDF/image MIME filter, 5 MB limit), `documentService`. **Storage:** `uploads/` folder with generated file names. **DB:** `documents`. | FR-M6-01, FR-M6-02, FR-M6-03, FR-M6-04, FR-M6-05 |
-| M7 – Weekly Statistics | **Frontend:** `StatsPanel` (total rate and rate by area). **Backend:** `statsRoutes`, `statsService` (done / assigned for tasks due in the week; returns `0 tasks` instead of dividing by zero). Not available to the child role. | FR-M7-01, FR-M7-02, FR-M7-03, FR-M7-04, NFR-03 |
-| M8 – Role-based AI Summary | **Frontend:** `SummaryPanel` ("AI-generated" label, source links, helpful / incorrect buttons, error state). **Backend:** `summaryRoutes`, `summaryService`, `recordCollector` (role-filtered records), `promptBuilder` (parent and specialist prompts), `aiClient` (single AI module, live and mock mode selected by `AI_MODE`). **DB:** `ai_summaries`. | FR-M8-01, FR-M8-02, FR-M8-03, FR-M8-04, FR-M8-05, FR-M8-06, FR-M8-07, FR-M8-08 |
+| M1 – Login and Roles | **Frontend:** `LoginPage`, `AuthProvider`, `ProtectedRoute`, role-based router (parent dashboard, specialist child list, child task list). **Backend:** `routes/auth.js`, `authService` (bcrypt compare, JWT sign), middleware `requireAuth`, `requireRole`. **DB:** `users`. | FR-M1-01, FR-M1-02, FR-M1-03, FR-M1-04, FR-M1-05, NFR-01 |
+| M2 – Specialist Linking | **Frontend:** `LinkedSpecialistsPage`, `LinkSpecialistForm`, `ConfirmDialog`, `SpecialistHome` (child list). **Backend:** `routes/children.js`, `linkService` (find specialist by email, create/remove link), middleware `requireChildAccess`. **DB:** `children`, `specialist_links`. | FR-M2-01, FR-M2-02, FR-M2-03, FR-M2-04, FR-M2-05, FR-M2-06 |
+| M3 – Weekly Schedule | **Frontend:** `WeeklyCalendar` (Mon–Sun), `AddEventModal`, `ChildEventList` (read-only). **Backend:** `routes/events.js`, `eventService` (validation, week range query). **DB:** `events`. | FR-M3-01, FR-M3-02, FR-M3-03, FR-M3-04 |
+| M4 – Tasks | **Frontend:** `AssignTaskForm` and `TaskStatusList` inside `ChildTasksPanel` (status for the assigner), `MyTasks` with "done" button (child). **Backend:** `routes/tasks.js`, `taskService` (the child may only change status; create, edit and delete are role-restricted). **DB:** `tasks`. | FR-M4-01, FR-M4-02, FR-M4-03, FR-M4-04, FR-M4-05, NFR-04 |
+| M5 – Specialist Entries | **Frontend:** `EntryForm`, `EntryList` with "edited" badge, both inside `EntriesPanel`. **Backend:** `routes/entries.js` (parent and linked specialists read; only a specialist adds and edits), `entryService` (sets `edited = 1` on update). **DB:** `entries`. | FR-M5-01, FR-M5-02, FR-M5-03, FR-M5-04 |
+| M6 – Documents | **Frontend:** `DocumentUpload`, `DocumentList`, both inside `DocumentsPanel`. **Backend:** `routes/documents.js` (parent and specialist roles only), `uploadMiddleware` (multer: PDF/image check by file signature, 5 MB limit), `documentService`. **Storage:** `uploads/` folder with generated file names (the folder can be moved with `UPLOAD_DIR`). **DB:** `documents`. | FR-M6-01, FR-M6-02, FR-M6-03, FR-M6-04, FR-M6-05 |
+| M7 – Weekly Statistics | **Frontend:** `WeeklyStatsCard` (total rate and rate by area). **Backend:** `routes/stats.js`, `statsService` (done / assigned for tasks due in the week; returns `0 tasks` instead of dividing by zero). Not available to the child role. | FR-M7-01, FR-M7-02, FR-M7-03, FR-M7-04, NFR-03 |
+| M8 – Role-based AI Summary | **Frontend:** `AiSummaryCard` ("AI-generated" label, source links, helpful / incorrect buttons, error state). **Backend:** `routes/summaries.js`, `summaryService` (collects the role-filtered records, builds the parent or specialist prompt, stores the source record ids), `aiService` (single AI module, live and mock mode selected by `AI_MODE`). **DB:** `ai_summaries`. | FR-M8-01, FR-M8-02, FR-M8-03, FR-M8-04, FR-M8-05, FR-M8-06, FR-M8-07, FR-M8-08 |
 
 Non-functional requirements not tied to one module: NFR-02 (a seed script `npm run seed` creates all data, which is synthetic) and NFR-05 (a README describes `npm install`, `npm run seed`, `npm run dev`; SQLite needs no external service).
 
@@ -181,7 +181,7 @@ All endpoints except login require `Authorization: Bearer <JWT>`. `:childId` rou
 | GET | `/api/children/:childId/documents` | List documents (name, type, uploader, date). | Parent, linked specialist | M6 |
 | POST | `/api/children/:childId/documents` | Upload a PDF or image (multipart, max 5 MB). | Parent, linked specialist | M6 |
 | GET | `/api/children/:childId/documents/:docId/download` | Download a document. | Parent, linked specialist | M6 |
-| GET | `/api/children/:childId/stats?week=YYYY-MM-DD` | Completion rate in total and by area. | Parent, linked specialist | M7 |
+| GET | `/api/children/:childId/stats/weekly?week=YYYY-MM-DD` | Completion rate in total and by area. | Parent, linked specialist | M7 |
 | POST | `/api/children/:childId/summaries` | Generate the AI summary for `week`; returns text, `aiGenerated: true`, and source records. | Parent, linked specialist | M8 |
 | POST | `/api/summaries/:summaryId/feedback` | Mark a summary `helpful` or `incorrect`. | Summary requester | M8 |
 
@@ -254,7 +254,7 @@ sequenceDiagram
 
     Specialist->>FE: Request child data
     FE->>API: GET /children/1/tasks or events or entries or documents
-    API->>API: verifyToken, requireRole(specialist)
+    API->>API: requireAuth, requireRole(specialist)
     API->>DB: requireChildAccess: look up link for child 1 and specialist 7
     DB-->>API: No link
     API-->>FE: 403 Forbidden, no child data in body
@@ -271,11 +271,11 @@ sequenceDiagram
     participant FE as Frontend
     participant API as Backend API
     participant DB as SQLite
-    participant AI as aiClient
+    participant AI as aiService
     participant LLM as LLM API or mock
 
     Parent->>FE: Open weekly view for selected week
-    FE->>API: GET /children/1/stats?week=2026-10-26
+    FE->>API: GET /children/1/stats/weekly?week=2026-10-26
     API->>DB: Count tasks due in week, total and done, by area
     DB-->>API: Counts
     API-->>FE: Rate in total and by area
@@ -283,9 +283,9 @@ sequenceDiagram
 
     Parent->>FE: Request AI summary
     FE->>API: POST /children/1/summaries with week
-    API->>DB: recordCollector loads events, tasks, entries the parent may see
+    API->>DB: summaryService loads events, tasks, entries the parent may see
     DB-->>API: Records with ids
-    API->>API: promptBuilder creates parent prompt, no decisions, no diagnosis
+    API->>API: summaryService builds parent prompt, no decisions, no diagnosis
     API->>AI: summarize(prompt, records)
     alt AI_MODE is live
         AI->>LLM: Send request
@@ -299,7 +299,7 @@ sequenceDiagram
     FE-->>Parent: Summary labelled AI-generated with links to source records
 ```
 
-If the AI call fails, `aiClient` raises an error, the API answers 502 with a message, and only the summary panel shows the error (FR-M8-07).
+If the AI call fails, `aiService` raises an error, the API answers 502 with a message, and only the summary panel shows the error (FR-M8-07).
 
 ---
 
@@ -325,3 +325,4 @@ Screens follow the example screens in the assignment (Appendix A). Add screensho
 | Date | Change | By |
 |---|---|---|
 | 2026-10-29 | First version | Asel Ece Birlikbaş |
+| 2026-12-18 | Final version: module, file, endpoint and AI module names updated to match the implemented code (M1 to M8) | Asel Ece Birlikbaş |
