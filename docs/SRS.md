@@ -2,8 +2,8 @@
 
 **Team name:**  StepTrack
 
-**Version:** ☒ First version (Week 6) ☐ Final (Week 10)  
-**Last updated:** 2026-10-29
+**Version:** ☐ First version (Week 6) ☒ Final (Week 10)  
+**Last updated:** 2026-12-18
 
 
 ## 1. Introduction
@@ -180,3 +180,4 @@ flowchart LR
 | Date | Change | By |
 |---|---|---|
 | 2026-10-29 | First version | Ayşe Sena Ünver |
+| 2026-12-18 | Final version: version and date updated after the final review; requirement texts unchanged | Asel Ece Birlikbaş |
