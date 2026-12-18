@@ -41,7 +41,7 @@ jobs:
             echo "Backend package.json henüz eklenmemiş, bu adım atlanıyor."
           fi
 
-      - name: Backend test coverage (branches must be at least 40%)
+      - name: Backend test coverage (branches must be at least 60%)
         run: |
           cd backend
           npm run test:coverage
