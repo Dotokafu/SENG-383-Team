@@ -113,14 +113,30 @@
 
 ## PMP-5. Progress Review: Final (v1.0)
 
-**Jira board screenshot:**  
+**Jira board screenshot:**
+![Jira board v1.0](img/jira-v1.0.png)
 
 | Epic | Planned for this point | Status (Done / In progress / Not started) |
 |---|---|---|
-| | | |
-| | | |
+|M1|Yes|Done|
+|M2|Yes|Done|
+|M3|Yes|Done|
+|M4|Yes|Done|
+|M5|Yes|Done|
+|M6|Yes|Done|
+|M7|Yes|Done|
+|M8|Yes|Done|
+
 
 **Changes to the plan (if any):**
+
+- All eight epics (M1 to M8) are implemented and merged into `main`.
+- Every module has an end-to-end test (S3P-58). The E2E suite has 10 tests in 8 spec files and all of them pass.
+- The branch coverage requirement was raised from 40 % to 60 % (S3P-59). The CI fails below 60 %. The measured branch coverage on `main` is 92.6 % (12 backend test suites, 336 tests).
+- S3P-57 (final SRS and SDD, PMP-4) was not finished inside Sprint 3. It was completed in Sprint 4. The SDD now matches the implemented code.
+- The sprint dates were moved to follow the course schedule. Sprint 4 runs from 18 December to 4 January.
+- The planned bug-fix work together with the SENG 440 team was cancelled. S3P-60 now only contains this progress review.
+- At the time of this review the work still open is the final report, PMP-6 (retrospective) and the presentation (S3P-61).
 
 ---
 
