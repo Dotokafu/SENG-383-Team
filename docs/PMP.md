@@ -86,14 +86,28 @@
 
 ## PMP-4. Progress Review: v0.2
 
-**Jira board screenshot:**  
+**Jira board screenshot:**
+![Jira board v0.2](img/jira-v0.2.png)
 
 | Epic | Planned for this point | Status (Done / In progress / Not started) |
 |---|---|---|
-| | | |
-| | | |
+|M1|Yes|Done|
+|M2|Yes|Done|
+|M3|Yes|Done|
+|M4|Yes|Done|
+|M5|Yes|Done|
+|M6|Yes|Done|
+|M7|Yes|Done|
+|M8|Yes|Done|
+
 
 **Changes to the plan (if any):**
+
+- All eight epics (M1 to M8) are implemented. M5 to M8 were built in Sprint 3 as planned.
+- Branch coverage: the CI checks the backend coverage and fails below 40 % (S3P-51). The measured branch coverage on `main` is 92.6 % (336 backend tests).
+- End-to-end tests: E2E tests exist for the task flow, the specialist entries and the AI summary. Tests for documents and for specialist linking were added as well.
+- S3P-57 (final SRS and SDD, and this review) was not finished inside Sprint 3. It was completed after the sprint, together with this review.
+- Sprint 4 started on 18 December. The remaining work (E2E tests for every module, branch coverage of 60 %, PMP-5, final report and PMP-6) is planned in S3P-58 to S3P-61.
 
 ---
 
